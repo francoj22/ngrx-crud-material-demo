@@ -1,0 +1,207 @@
+<mat-toolbar class="blue-toolbar">
+  <span></span>
+  <span class="spacer"></span>
+  <span class="badge"
+    >Showing {{ visibleBooks().length }} of {{ totalBooks() }}</span
+  >
+  <button
+    mat-stroked-button
+    class="toolbar-btn"
+    (click)="onReload()"
+    [disabled]="loading()"
+  >
+    Reload Store
+  </button>
+</mat-toolbar>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+}
+
+<main class="page-wrapper">
+  @if (error()) {
+    <mat-card class="error-card">
+      <mat-card-content>Error: {{ error() }}</mat-card-content>
+    </mat-card>
+  }
+
+  <div class="crud-grid">
+    <!-- LEFT CARD: CREATE / UPDATE FORM -->
+    <mat-card class="surface-card">
+      <mat-card-header>
+        <mat-card-title>
+          {{ selectedBook() ? "Edit Book" : "Add New Book" }}
+        </mat-card-title>
+        <mat-card-subtitle>
+          {{
+            selectedBook()
+              ? "Dispatches BooksActions.updateBook"
+              : "Dispatches BooksActions.addBook"
+          }}
+        </mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content class="form-content">
+        <form [formGroup]="bookForm" (ngSubmit)="onSubmit()">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Book Title</mat-label>
+            <input
+              matInput
+              formControlName="title"
+              placeholder="e.g. Foundation"
+            />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Author</mat-label>
+            <input
+              matInput
+              formControlName="author"
+              placeholder="e.g. Isaac Asimov"
+            />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Publication Year</mat-label>
+            <input
+              matInput
+              type="number"
+              formControlName="year"
+              placeholder="1951"
+            />
+          </mat-form-field>
+
+          <div class="form-actions">
+            <button
+              mat-flat-button
+              color="primary"
+              type="submit"
+              [disabled]="bookForm.invalid || loading()"
+            >
+              {{ selectedBook() ? "Update Book" : "Create Book" }}
+            </button>
+
+            @if (selectedBook()) {
+              <button mat-stroked-button type="button" (click)="onCancelEdit()">
+                Cancel Edit
+              </button>
+            }
+          </div>
+        </form>
+      </mat-card-content>
+    </mat-card>
+
+    <!-- RIGHT CARD: SEARCH + SORT CONTROLS + CATALOG LIST -->
+    <mat-card class="surface-card">
+      <mat-card-header>
+        <mat-card-title
+          >Books Catalog (selectFilteredAndSortedBooks)</mat-card-title
+        >
+        <mat-card-subtitle
+          >Search & sort powered by NgRx extraSelectors</mat-card-subtitle
+        >
+      </mat-card-header>
+
+      <mat-card-content class="catalog-content">
+        <!-- SEARCH ROW -->
+        <div class="controls-row">
+          <mat-form-field appearance="outline" class="search-field">
+            <mat-label>Search books...</mat-label>
+            <input
+              matInput
+              [value]="searchQuery()"
+              (input)="onSearch($event)"
+              placeholder="Title, author, or year"
+            />
+          </mat-form-field>
+
+          @if (searchQuery()) {
+            <button mat-stroked-button type="button" (click)="onClearSearch()">
+              Clear
+            </button>
+          }
+        </div>
+
+        <!-- SORTING CONTROLS ROW -->
+        <div class="controls-row sort-row">
+          <mat-form-field appearance="outline" class="sort-field">
+            <mat-label>Sort By</mat-label>
+            <mat-select
+              [value]="sortBy()"
+              (selectionChange)="onSortFieldChange($event.value)"
+            >
+              <mat-option value="title">Title</mat-option>
+              <mat-option value="author">Author</mat-option>
+              <mat-option value="year">Publication Year</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <button
+            mat-stroked-button
+            color="primary"
+            type="button"
+            class="dir-btn"
+            (click)="onToggleSortDirection()"
+          >
+            {{
+              sortDirection() === "asc"
+                ? "Ascending (A-Z / Old-New)"
+                : "Descending (Z-A / New-Old)"
+            }}
+          </button>
+        </div>
+
+        @if (visibleBooks().length === 0 && !loading()) {
+          <p class="empty-msg">
+            {{
+              searchQuery()
+                ? 'No books match "' + searchQuery() + '".'
+                : "No books in store. Add one on the left!"
+            }}
+          </p>
+        }
+
+        <div class="book-list">
+          @for (book of visibleBooks(); track book.id) {
+            <div class="book-row" [class.active-row]="book.id === selectedId()">
+              <div class="book-info" (click)="onSelectBook(book.id)">
+                <div class="book-title">{{ book.title }}</div>
+                <div class="book-meta">{{ book.author }} • {{ book.year }}</div>
+              </div>
+
+              <div class="row-actions">
+                <button
+                  mat-stroked-button
+                  color="primary"
+                  (click)="onSelectBook(book.id)"
+                  [disabled]="loading()"
+                >
+                  Edit
+                </button>
+                <button
+                  mat-flat-button
+                  color="warn"
+                  (click)="onDeleteBook(book.id)"
+                  [disabled]="loading()"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+            <mat-divider></mat-divider>
+          }
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- BOTTOM CARD: LIVE NGRX FEATURE STATE INSPECTOR -->
+  <mat-card class="surface-card state-card">
+    <mat-card-header>
+      <mat-card-title>Live Store State (selectBooksState)</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <pre>{{ booksState() | json }}</pre>
+    </mat-card-content>
+  </mat-card>
+</main>
